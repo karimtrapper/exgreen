@@ -14,7 +14,10 @@
   if (saved === 'granted' || saved === 'denied') return;
 
   window.dataLayer = window.dataLayer || [];
-  function gtag() { window.dataLayer.push(arguments); }
+  function gtag() {
+    window.dataLayer.push(arguments);
+    if (window.grushaAnalyticsLayer) window.grushaAnalyticsLayer.push(arguments);
+  }
 
   // Применяем выбор: обновляем согласия, сохраняем, скрываем баннер
   function choose(value, root) {
