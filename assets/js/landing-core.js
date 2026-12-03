@@ -62,6 +62,33 @@
 
     const FBCLID_TTL_MS = 7776000 * 1000;
 
+    function getFbCookie(n) {
+        try {
+            const m = document.cookie.match('(^|;)\\s*' + n + '\\s*=\\s*([^;]+)');
+            return m ? m.pop() : '';
+        } catch (e) { return ''; }
+    }
+
+    function clearFbcCookie() {
+        try {
+            document.cookie = '_fbc=; max-age=0; path=/; SameSite=Lax';
+        } catch (e) {}
+    }
+
+    function getValidFbcCookie() {
+        const val = getFbCookie('_fbc');
+        if (!val) return '';
+        const m = val.match(/^fb\.1\.(\d+)\.(.+)$/);
+        if (m) {
+            const tsMs = Number(m[1]);
+            if (!Number.isFinite(tsMs) || Date.now() - tsMs > FBCLID_TTL_MS) {
+                clearFbcCookie();
+                return '';
+            }
+        }
+        return val;
+    }
+
     // fbclid из рекламы Meta — сохраняем для проброса в бот (CAPI-атрибуция)
     (function captureFbclid() {
         try {
@@ -73,7 +100,7 @@
             localStorage.setItem('grusha_fbclid_ts', String(Date.now()));
             // Пиксель заблокирован (adblock/ITP) → _fbc не выставлена: ставим сами по формату Meta
             // fb.1.<ms>.<fbclid>, чтобы Lead (браузер и CAPI) привязался к клику по рекламе
-            if (!document.cookie.match(/(^|;)\s*_fbc=/)) {
+            if (!getValidFbcCookie()) {
                 document.cookie = '_fbc=fb.1.' + Date.now() + '.' + clean + '; max-age=7776000; path=/; SameSite=Lax';
             }
         } catch (e) {}
@@ -89,6 +116,7 @@
                 if (!Number.isFinite(tsNum) || Date.now() - tsNum > FBCLID_TTL_MS) {
                     localStorage.removeItem('grusha_fbclid');
                     localStorage.removeItem('grusha_fbclid_ts');
+                    clearFbcCookie();
                     return '';
                 }
             }
@@ -744,16 +772,12 @@
         // Meta Pixel: метка крео (utm_content) + fbclid для события Lead и CAPI-атрибуции
         const creative = (savedUtms.utm_content || 'direct').replace(/[^a-zA-Z0-9_-]/g, '');
         const fbclid = getSavedFbclid();
-        const getFbCookie = (n) => {
-            const m = document.cookie.match('(^|;)\\s*' + n + '\\s*=\\s*([^;]+)');
-            return m ? m.pop() : '';
-        };
         const trackLead = (name) => {
             try {
                 // Общий event_id для дедупликации Pixel ↔ CAPI: сервер шлёт то же событие с тем же id
                 const eventId = 'ld.' + Date.now() + '.' + Math.random().toString(36).slice(2, 10);
                 // _fbc может отсутствовать (adblock/ITP) — fallback: собираем fb.1.<ms>.<fbclid> из fbclid
-                const fbc = getFbCookie('_fbc') || (fbclid ? 'fb.1.' + Date.now() + '.' + fbclid : '');
+                const fbc = getValidFbcCookie() || (fbclid ? 'fb.1.' + Date.now() + '.' + fbclid : '');
                 const fbp = getFbCookie('_fbp');
                 if (typeof fbq === 'function') fbq('trackSingle', fbPixelId, 'Lead', { content_name: name, fbc: fbc, fbp: fbp }, { eventID: eventId });
                 // Серверный дубль через exgreen-api CAPI — полный fbc без лимита Telegram start
