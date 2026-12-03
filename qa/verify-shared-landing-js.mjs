@@ -55,9 +55,9 @@ function startStaticServer(rootDir) {
             });
         });
         server.on('error', reject);
-        server.listen(0, '::1', () => {
+        server.listen(0, '127.0.0.1', () => {
             const addr = server.address();
-            resolve({ server, baseUrl: `http://[::1]:${addr.port}` });
+            resolve({ server, baseUrl: `http://127.0.0.1:${addr.port}` });
         });
     });
 }
@@ -147,13 +147,8 @@ async function setupContext(browser, viewport, options = {}) {
             url.includes('connect.facebook.net') ||
             url.includes('facebook.com/tr') ||
             url.includes('fonts.googleapis.com') ||
-            url.includes('fonts.gstatic.com') ||
-            url.includes('esm.sh') ||
-            url.includes(':4747')
+            url.includes('fonts.gstatic.com')
         ) {
-            if (url.includes('esm.sh')) {
-                return route.fulfill({ status: 200, contentType: 'application/javascript', body: 'export const Agentation = () => null;' });
-            }
             if (url.includes('fonts.googleapis.com') || url.includes('fonts.gstatic.com')) {
                 return route.fulfill({ status: 200, contentType: 'text/css', body: '' });
             }
@@ -216,6 +211,7 @@ async function verifyAttribution(browser, baseUrl, locale) {
             utms: JSON.parse(localStorage.getItem('grusha_utms') || '{}'),
             ref: localStorage.getItem('grusha_ref'),
             fbclid: localStorage.getItem('grusha_fbclid'),
+            fbclidTs: localStorage.getItem('grusha_fbclid_ts'),
             cookie: document.cookie
         }));
 
@@ -224,6 +220,7 @@ async function verifyAttribution(browser, baseUrl, locale) {
         assert.equal(storage.utms.utm_content, 'creo1', `${locale}: utm_content stored`);
         assert.equal(storage.ref, 'agent77', `${locale}: ref stored`);
         assert.equal(storage.fbclid, 'IwAR_test123', `${locale}: fbclid stored`);
+        assert.ok(storage.fbclidTs && Number.isFinite(Number(storage.fbclidTs)) && Number(storage.fbclidTs) > 0, `${locale}: grusha_fbclid_ts stored`);
         assert.match(storage.cookie, /_fbc=fb\.1\.\d+\.IwAR_test123/, `${locale}: _fbc cookie set`);
 
         if (isEn) {
@@ -344,6 +341,87 @@ async function verifyAttribution(browser, baseUrl, locale) {
 
         assert.equal(tgNavigations[0], `${expectedTgBase}utm_source__testsrc_hero`, `${locale}: utm_source priority start param`);
         assert.equal(errors.length, 0, `${locale} utm attribution errors: ${errors.join('; ')}`);
+        await context.close();
+    }
+
+    // 5. Empty/invalid ?fbclid=@@@ does not overwrite existing grusha_fbclid / grusha_fbclid_ts
+    {
+        const { context, attachErrorCollectors } = await setupContext(browser, { width: 1280, height: 800 });
+        const page = await context.newPage();
+        const errors = attachErrorCollectors(page);
+
+        await page.goto(`${baseUrl}${pagePath}?fbclid=Valid_Fb_123`, { waitUntil: 'domcontentloaded' });
+        await page.waitForFunction(() => document.getElementById('receive-input')?.value !== '');
+        const initial = await page.evaluate(() => ({
+            fbclid: localStorage.getItem('grusha_fbclid'),
+            ts: localStorage.getItem('grusha_fbclid_ts')
+        }));
+        assert.equal(initial.fbclid, 'Valid_Fb_123', `${locale}: valid fbclid stored`);
+        assert.ok(initial.ts, `${locale}: valid fbclid_ts stored`);
+
+        await page.goto(`${baseUrl}${pagePath}?fbclid=@@@`, { waitUntil: 'domcontentloaded' });
+        await page.waitForFunction(() => document.getElementById('receive-input')?.value !== '');
+        const afterInvalid = await page.evaluate(() => ({
+            fbclid: localStorage.getItem('grusha_fbclid'),
+            ts: localStorage.getItem('grusha_fbclid_ts')
+        }));
+        assert.equal(afterInvalid.fbclid, 'Valid_Fb_123', `${locale}: invalid fbclid=@@@ did not overwrite grusha_fbclid`);
+        assert.equal(afterInvalid.ts, initial.ts, `${locale}: invalid fbclid=@@@ did not overwrite grusha_fbclid_ts`);
+        assert.equal(errors.length, 0, `${locale} invalid fbclid errors: ${errors.join('; ')}`);
+        await context.close();
+    }
+
+    // 6. Expired grusha_fbclid_ts (> 90 days ago) clears localStorage and omits fbclid from TG start and CAPI fbc
+    {
+        const { context, capiRequests, tgNavigations, attachErrorCollectors } = await setupContext(browser, { width: 1280, height: 800 });
+        const page = await context.newPage();
+        const errors = attachErrorCollectors(page);
+
+        await page.goto(`${baseUrl}${pagePath}?utm_source=test_src&utm_content=creo1`, { waitUntil: 'domcontentloaded' });
+        await page.waitForFunction(() => document.getElementById('receive-input')?.value !== '');
+
+        await page.evaluate(() => {
+            const expiredTs = Date.now() - (91 * 86400 * 1000);
+            localStorage.setItem('grusha_fbclid', 'Expired_Fb_999');
+            localStorage.setItem('grusha_fbclid_ts', String(expiredTs));
+        });
+
+        const saved = await page.evaluate(() => window.getSavedFbclid());
+        assert.equal(saved, '', `${locale}: getSavedFbclid() returns empty when expired`);
+
+        const afterExpiry = await page.evaluate(() => ({
+            fbclid: localStorage.getItem('grusha_fbclid'),
+            ts: localStorage.getItem('grusha_fbclid_ts')
+        }));
+        assert.equal(afterExpiry.fbclid, null, `${locale}: expired grusha_fbclid removed`);
+        assert.equal(afterExpiry.ts, null, `${locale}: expired grusha_fbclid_ts removed`);
+
+        // Also test contact() directly clears expired fbclid and omits it from TG start & CAPI
+        await page.evaluate(() => {
+            const expiredTs = Date.now() - (91 * 86400 * 1000);
+            localStorage.setItem('grusha_fbclid', 'Expired_Fb_999');
+            localStorage.setItem('grusha_fbclid_ts', String(expiredTs));
+        });
+
+        if (isEn) {
+            await Promise.all([
+                page.waitForNavigation({ waitUntil: 'domcontentloaded' }),
+                page.click('button[onclick*="contact(\'tg\', \'hero\')"]')
+            ]);
+        } else {
+            await page.click('button[onclick*="openContactDialog(\'hero\'"]');
+            await page.waitForSelector('#homeContactDialog[open]');
+            await Promise.all([
+                page.waitForNavigation({ waitUntil: 'domcontentloaded' }),
+                page.click('#homeContactDialog [data-contact-channel="tg"]')
+            ]);
+        }
+
+        assert.equal(tgNavigations.length, 1, `${locale}: TG navigation occurred after expired fbclid`);
+        assert.equal(tgNavigations[0], `${expectedTgBase}utm_source__testsrc_hero`, `${locale}: TG start omits expired fbclid`);
+        assert.equal(capiRequests.length, 1, `${locale}: CAPI lead posted`);
+        assert.equal(capiRequests[0].fbc, '', `${locale}: CAPI fbc is empty when fbclid expired`);
+        assert.equal(errors.length, 0, `${locale} expired fbclid errors: ${errors.join('; ')}`);
         await context.close();
     }
 }

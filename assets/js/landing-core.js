@@ -60,13 +60,17 @@
         } catch (e) {}
     })();
 
+    const FBCLID_TTL_MS = 7776000 * 1000;
+
     // fbclid из рекламы Meta — сохраняем для проброса в бот (CAPI-атрибуция)
     (function captureFbclid() {
         try {
             const f = new URLSearchParams(window.location.search).get('fbclid');
             if (!f) return;
             const clean = f.replace(/[^a-zA-Z0-9_-]/g, '');
+            if (!clean) return;
             localStorage.setItem('grusha_fbclid', clean);
+            localStorage.setItem('grusha_fbclid_ts', String(Date.now()));
             // Пиксель заблокирован (adblock/ITP) → _fbc не выставлена: ставим сами по формату Meta
             // fb.1.<ms>.<fbclid>, чтобы Lead (браузер и CAPI) привязался к клику по рекламе
             if (!document.cookie.match(/(^|;)\s*_fbc=/)) {
@@ -74,6 +78,23 @@
             }
         } catch (e) {}
     })();
+
+    function getSavedFbclid() {
+        try {
+            const clean = (localStorage.getItem('grusha_fbclid') || '').replace(/[^a-zA-Z0-9_-]/g, '');
+            if (!clean) return '';
+            const ts = localStorage.getItem('grusha_fbclid_ts');
+            if (ts !== null && ts !== '') {
+                const tsNum = Number(ts);
+                if (!Number.isFinite(tsNum) || Date.now() - tsNum > FBCLID_TTL_MS) {
+                    localStorage.removeItem('grusha_fbclid');
+                    localStorage.removeItem('grusha_fbclid_ts');
+                    return '';
+                }
+            }
+            return clean;
+        } catch (e) { return ''; }
+    }
     // -------------------------------
 
     function formatNumber(num) {
@@ -722,7 +743,7 @@
 
         // Meta Pixel: метка крео (utm_content) + fbclid для события Lead и CAPI-атрибуции
         const creative = (savedUtms.utm_content || 'direct').replace(/[^a-zA-Z0-9_-]/g, '');
-        const fbclid = (localStorage.getItem('grusha_fbclid') || '').replace(/[^a-zA-Z0-9_-]/g, '');
+        const fbclid = getSavedFbclid();
         const getFbCookie = (n) => {
             const m = document.cookie.match('(^|;)\\s*' + n + '\\s*=\\s*([^;]+)');
             return m ? m.pop() : '';
@@ -896,6 +917,7 @@
     Object.assign(window, {
         captureUTMs,
         getSavedUTMs,
+        getSavedFbclid,
         formatNumber,
         parseNumber,
         calculateLocal,
