@@ -1,6 +1,6 @@
 'use strict';
 
-const leadUrl = 'https://api.exgreen.pro/ny-quiz/lead';
+const leadUrl = 'https://api.grusha.space/ny-quiz/lead';
 const metrikaId = 106232718;
 const pixelId = '1557644492786363';
 const search = new URLSearchParams(window.location.search);
