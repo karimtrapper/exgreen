@@ -40,21 +40,35 @@
     window.fbq('init', '1557644492786363');
     window.fbq('trackSingle', '1557644492786363', 'PageView');
 
-    document.addEventListener('DOMContentLoaded', () => {
+    const injectTrackers = () => {
+      for (const src of [
+        'https://mc.yandex.ru/metrika/tag.js?id=106232718',
+        'https://connect.facebook.net/en_US/fbevents.js'
+      ]) {
+        const script = document.createElement('script');
+        script.async = true;
+        script.src = src;
+        document.head.append(script);
+      }
+    };
+    const deferTrackersUntilPaint = () => {
       requestAnimationFrame(() => {
-        setTimeout(() => {
-          for (const src of [
-            'https://mc.yandex.ru/metrika/tag.js?id=106232718',
-            'https://connect.facebook.net/en_US/fbevents.js'
-          ]) {
-            const script = document.createElement('script');
-            script.async = true;
-            script.src = src;
-            document.head.append(script);
-          }
-        }, 50);
+        setTimeout(injectTrackers, 50);
       });
-    }, { once: true });
+    };
+    if (window.PerformanceObserver && PerformanceObserver.supportedEntryTypes?.includes('paint')) {
+      const paintObserver = new PerformanceObserver(entries => {
+        if (entries.getEntries().some(entry => entry.name === 'first-contentful-paint')) {
+          paintObserver.disconnect();
+          deferTrackersUntilPaint();
+        }
+      });
+      paintObserver.observe({ type: 'paint', buffered: true });
+    } else {
+      document.addEventListener('DOMContentLoaded', () => {
+        requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(injectTrackers, 100)));
+      }, { once: true });
+    }
   </script>
   <style>
     @font-face {
