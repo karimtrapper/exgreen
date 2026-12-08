@@ -175,8 +175,13 @@ h1:focus, h2:focus { outline: none; }
   border-radius: 20px;
   background: linear-gradient(126deg, var(--tint), var(--cover-glow));
 }
-.offer-copy { z-index: 1; width: min(100%, 188px); }
-.offer-copy h1 { font-size: clamp(24px, 7vw, 29px); }
+.offer-copy { z-index: 1; width: min(100%, 220px); }
+.offer-copy h1 {
+  overflow-wrap: normal;
+  word-break: normal;
+  hyphens: none;
+  font-size: clamp(24px, 7vw, 29px);
+}
 .rate {
   position: relative;
   isolation: isolate;
@@ -212,6 +217,7 @@ h1:focus, h2:focus { outline: none; }
 }
 .offer-date {
   display: flex;
+  max-width: 188px;
   gap: 6px;
   align-items: flex-start;
   margin-top: 16px;
