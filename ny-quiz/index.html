@@ -355,8 +355,14 @@ h1:focus,h2:focus{outline:none}
     'use strict';
 
     const leadUrl = 'https://api.grusha.space/ny-quiz/lead';
+    const draftUrl = 'https://api.grusha.space/ny-quiz/draft';
     const metrikaId = 106232718;
     const pixelId = '1557644492786363';
+    const sessionId = (window.crypto?.randomUUID && window.crypto.randomUUID())
+      || 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, character => {
+        const random = Math.random() * 16 | 0;
+        return (character === 'x' ? random : (random & 3 | 8)).toString(16);
+      });
     const search = new URLSearchParams(window.location.search);
     const attribution = Object.fromEntries(
       ['utm_source', 'utm_medium', 'utm_campaign', 'utm_content', 'utm_term', 'fbclid']
@@ -395,6 +401,9 @@ h1:focus,h2:focus{outline:none}
     let selectedButton;
     let step2GuardUntil = 0;
     let submitting = false;
+    let leadSubmitted = false;
+    let lastDraftSnapshot = '';
+    let draftTimer = 0;
 
     function showScreen(step) {
       screens.forEach((screen, index) => {
@@ -480,6 +489,58 @@ h1:focus,h2:focus{outline:none}
       if (!submitting) submit.textContent = 'Отправить заявку';
     }
 
+    function sendDraft(useBeacon) {
+      if (leadSubmitted || !messenger) return;
+
+      const rawPhone = phone.value.trim();
+      const rawUsername = messenger === 'telegram' ? username.value.trim() : '';
+      const phoneDigits = rawPhone.replace(/\D/g, '').length;
+      const usernameCharacters = rawUsername.replace(/@/g, '').length;
+      if (phoneDigits < 5 && (messenger !== 'telegram' || usernameCharacters < 3)) return;
+
+      const snapshot = JSON.stringify([messenger, rawPhone, rawUsername]);
+      if (snapshot === lastDraftSnapshot) return;
+      lastDraftSnapshot = snapshot;
+
+      const payload = {
+        session_id: sessionId,
+        messenger,
+        phone: normalizePhone(rawPhone, countryFormats[country.value]) || rawPhone,
+        phone_raw: rawPhone,
+        telegram_username: rawUsername,
+        offer: 'ЦБ + 3% до 31 декабря',
+        ...attribution,
+        page_url: window.location.href,
+        website: form.elements.website.value
+      };
+      const body = JSON.stringify(payload);
+      const options = {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=UTF-8' },
+        body,
+        keepalive: true
+      };
+
+      if (useBeacon && typeof navigator.sendBeacon === 'function') {
+        try {
+          const queued = navigator.sendBeacon(
+            draftUrl,
+            new Blob([body], { type: 'text/plain;charset=UTF-8' })
+          );
+          if (queued) return;
+        } catch {
+          // Use keepalive fetch if the browser cannot queue the beacon.
+        }
+      }
+
+      fetch(draftUrl, options).catch(() => {});
+    }
+
+    function scheduleDraft() {
+      window.clearTimeout(draftTimer);
+      draftTimer = window.setTimeout(() => sendDraft(false), 2000);
+    }
+
     document.querySelectorAll('button[data-messenger]').forEach(button => {
       button.addEventListener('click', event => {
         event.preventDefault();
@@ -504,11 +565,21 @@ h1:focus,h2:focus{outline:none}
     });
     reachGoal('ny_quiz_step1');
     country.addEventListener('change', updateCountry);
-    phone.addEventListener('input', () => clearError(phone, phoneError));
+    phone.addEventListener('input', () => {
+      clearError(phone, phoneError);
+      scheduleDraft();
+    });
+    phone.addEventListener('blur', () => sendDraft(false));
     username.addEventListener('input', () => {
       clearError(phone, phoneError);
       clearError(username, usernameError);
+      scheduleDraft();
     });
+    username.addEventListener('blur', () => sendDraft(false));
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'hidden') sendDraft(true);
+    });
+    window.addEventListener('pagehide', () => sendDraft(true));
     consent.addEventListener('change', () => clearError(consent, consentError));
 
     form.addEventListener('submit', async event => {
@@ -548,6 +619,7 @@ h1:focus,h2:focus{outline:none}
       }
 
       const payload = {
+        session_id: sessionId,
         messenger,
         phone: normalized,
         telegram_username: telegramUsername,
@@ -569,6 +641,7 @@ h1:focus,h2:focus{outline:none}
           signal: controller.signal
         });
         if (response.status !== 200) throw new Error('Lead submission failed');
+        leadSubmitted = true;
         const channel = channels[payload.messenger];
         thanksLink.href = channel.url;
         thanksLinkLabel.textContent = 'Написать в ' + channel.name + ' сейчас';
