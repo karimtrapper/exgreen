@@ -20,6 +20,9 @@ const username = document.getElementById('telegram-username');
 const consent = document.getElementById('consent');
 const submit = document.getElementById('submit-lead');
 const backChoice = document.getElementById('back-choice');
+const channelBadge = document.getElementById('channel-badge');
+const thanksLink = document.getElementById('thanks-link');
+const thanksLinkLabel = document.getElementById('thanks-link-label');
 const submitError = document.getElementById('submit-error');
 const phoneRow = phone.parentElement;
 const phoneError = document.getElementById('phone-error');
@@ -30,7 +33,12 @@ const countryFormats = {
   th: { label: '🇹🇭 +66', prefix: '+66', placeholder: '81 234 5678', autocomplete: 'tel-national' },
   other: { label: '🌍 Другие страны', prefix: '', placeholder: '+44 7700 900123', autocomplete: 'tel' }
 };
-let messenger = 'telegram';
+const channels = {
+  telegram: { name: 'Telegram', url: 'https://t.me/Grushath_bot?start=ny_cb3_quiz' },
+  whatsapp: { name: 'WhatsApp', url: 'https://wa.me/66618187132' }
+};
+let messenger = '';
+let selectedButton;
 let submitting = false;
 
 function showScreen(step) {
@@ -38,7 +46,7 @@ function showScreen(step) {
     screen.hidden = index !== step - 1;
   });
   window.scrollTo(0, 0);
-  screens[step - 1].querySelector('h1, h2').focus({ preventScroll: true });
+  screens[step - 1].querySelector('[tabindex="-1"]').focus({ preventScroll: true });
 }
 
 function reachGoal(goal) {
@@ -117,21 +125,26 @@ function resetSubmitError() {
   if (!submitting) submit.textContent = 'Отправить заявку';
 }
 
-document.getElementById('start').addEventListener('click', () => {
-  showScreen(2);
-  reachGoal('ny_quiz_step2');
+document.querySelectorAll('button[data-messenger]').forEach(button => {
+  button.addEventListener('click', () => {
+    selectedButton = button;
+    messenger = button.dataset.messenger;
+    channelBadge.textContent = 'Расчёт в ' + channels[messenger].name;
+    channelBadge.dataset.channel = messenger;
+    usernameField.hidden = messenger !== 'telegram';
+    phone.required = messenger === 'whatsapp';
+    clearError(phone, phoneError);
+    clearError(username, usernameError);
+    resetSubmitError();
+    showScreen(2);
+    reachGoal('ny_quiz_step2');
+  });
 });
-document.getElementById('back-cover').addEventListener('click', () => showScreen(1));
-document.getElementById('next').addEventListener('click', () => {
-  messenger = document.querySelector('[name="messenger"]:checked').value;
-  usernameField.hidden = messenger !== 'telegram';
-  clearError(phone, phoneError);
-  clearError(username, usernameError);
-  resetSubmitError();
-  showScreen(3);
-  reachGoal('ny_quiz_step3');
+backChoice.addEventListener('click', () => {
+  showScreen(1);
+  selectedButton.focus({ preventScroll: true });
 });
-backChoice.addEventListener('click', () => showScreen(2));
+reachGoal('ny_quiz_step1');
 country.addEventListener('change', updateCountry);
 phone.addEventListener('input', () => clearError(phone, phoneError));
 username.addEventListener('input', () => {
@@ -142,14 +155,15 @@ consent.addEventListener('change', () => clearError(consent, consentError));
 
 form.addEventListener('submit', async event => {
   event.preventDefault();
-  if (submitting) return;
+  if (submitting || !messenger) return;
   resetSubmitError();
 
   const rawPhone = phone.value.trim();
   const normalized = normalizePhone(rawPhone, countryFormats[country.value]);
-  const telegramUsername = messenger === 'telegram' ? username.value.trim() : '';
+  const rawUsername = messenger === 'telegram' ? username.value.trim() : '';
+  const telegramUsername = /^@[a-z\d_]{5,32}$/i.test(rawUsername) ? rawUsername : '';
 
-  if (rawPhone && !normalized) {
+  if (rawPhone && !normalized && !telegramUsername) {
     const message = country.value === 'other'
       ? 'Введите номер с «+» и кодом страны, от 7 цифр.'
       : 'Проверьте код страны и номер: не меньше 7 цифр.';
@@ -157,7 +171,7 @@ form.addEventListener('submit', async event => {
     return;
   }
 
-  if (telegramUsername && !/^@[a-z\d_]{5,32}$/i.test(telegramUsername)) {
+  if (rawUsername && !telegramUsername && !normalized) {
     showError(username, usernameError, 'Введите имя в формате @username, от 5 символов после @.');
     return;
   }
@@ -196,8 +210,11 @@ form.addEventListener('submit', async event => {
       body: JSON.stringify(payload),
       signal: controller.signal
     });
-    if (!response.ok) throw new Error('Lead submission failed');
-    showScreen(4);
+    if (response.status !== 200) throw new Error('Lead submission failed');
+    const channel = channels[payload.messenger];
+    thanksLink.href = channel.url;
+    thanksLinkLabel.textContent = 'Написать в ' + channel.name + ' сейчас';
+    showScreen(3);
     trackLead(payload.messenger);
   } catch {
     submitError.hidden = false;

@@ -5,9 +5,9 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="robots" content="noindex, nofollow">
   <meta name="theme-color" content="#f4f8ef">
-  <title>Зафиксируйте акцию ЦБ + 3% — GRUSHA</title>
+  <title>Зафиксируйте акцию ЦБ + 3% — Grusha</title>
   <link rel="icon" href="/grushalogo.webp" type="image/webp">
-  <link rel="stylesheet" href="./styles.css">
+  <link rel="stylesheet" href="./styles.css?v=2">
   <script>
     window.dataLayer = window.dataLayer || [];
     (function(m,e,t,r,i,k,a){m[i]=m[i]||function(){(m[i].a=m[i].a||[]).push(arguments)};m[i].l=Date.now();for(var j=0;j<e.scripts.length;j++){if(e.scripts[j].src===r)return}k=e.createElement(t);a=e.getElementsByTagName(t)[0];k.async=1;k.src=r;a.parentNode.insertBefore(k,a)})(window,document,'script','https://mc.yandex.ru/metrika/tag.js?id=106232718','ym');
@@ -17,7 +17,7 @@
     fbq('init','1557644492786363');
     fbq('trackSingle','1557644492786363','PageView');
   </script>
-  <script src="./quiz.js" defer></script>
+  <script src="./quiz.js?v=2" defer></script>
 </head>
 <body>
   <svg class="svg-defs" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
@@ -59,75 +59,56 @@
   </svg>
 
   <main class="quiz">
-    <section class="screen cover" id="step-1" aria-labelledby="cover-title">
-      <svg class="palm palm-cover" aria-hidden="true"><use href="#frond"/></svg>
-      <header class="cover-header">
-        <div class="brand"><img src="/grushalogo.webp" width="48" height="48" alt=""> <span>GRUSHA</span></div>
-        <p>Платёжный агент</p>
+    <section class="screen choice" id="step-1" aria-labelledby="choice-title">
+      <header class="step-header">
+        <div class="brand" role="img" aria-label="Grusha"><img src="/grushalogo.webp" width="46" height="46" alt=""><span aria-hidden="true">rusha</span></div>
+        <span class="step-count" aria-label="Шаг 1 из 2">1 / 2</span>
       </header>
+      <div class="progress" aria-hidden="true"><i></i><i></i></div>
 
-      <h1 id="cover-title" tabindex="-1">Зафиксируйте<br>акцию <strong class="rate">ЦБ + 3%</strong></h1>
-      <div class="cover-scene">
-        <div class="offer">
-          <svg width="35" height="35" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <rect x="4" y="6" width="24" height="22" rx="3"/>
-            <path d="M4 13h24M10 3v6m12-6v6M10 18h1m5 0h1m5 0h1m-13 5h1m5 0h1m5 0h1"/>
-          </svg>
-          <p>Акция действует<br><strong>до 31 декабря</strong><br>включительно <small>Freehold и Leasehold</small></p>
+      <div class="offer-panel">
+        <svg class="palm palm-cover" aria-hidden="true"><use href="#frond"/></svg>
+        <div class="offer-copy">
+          <h1>Зафиксируйте акцию <strong class="rate">ЦБ + 3%</strong></h1>
+          <p class="offer-date">
+            <svg width="20" height="20" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <rect x="4" y="6" width="24" height="22" rx="3"/>
+              <path d="M4 13h24M10 3v6m12-6v6M10 18h1m5 0h1m5 0h1m-13 5h1m5 0h1"/>
+            </svg>
+            <span>До 31 декабря · Freehold и Leasehold</span>
+          </p>
         </div>
-        <div class="cover-mascot">
-          <img src="./mascot.webp" width="360" height="720" alt="">
-        </div>
+        <div class="cover-mascot"><img src="./mascot.webp" width="360" height="720" alt=""></div>
       </div>
 
-      <footer class="screen-actions">
-        <p class="cover-note">Ответьте на один вопрос и оставьте контакт. Наш менеджер свяжется с вами в ближайшее время.</p>
-        <button class="primary" type="button" id="start">Получить расчёт <svg aria-hidden="true"><use href="#arrow"/></svg></button>
-      </footer>
-    </section>
-
-    <section class="screen choice" id="step-2" aria-labelledby="choice-title" hidden>
-      <header class="step-header">
-        <div class="brand"><img src="/grushalogo.webp" width="42" height="42" alt=""> <span>GRUSHA</span></div>
-        <span class="step-count" aria-label="Шаг 2 из 3">2 / 3</span>
-      </header>
-      <div class="progress" aria-hidden="true"><i></i><i></i><i></i></div>
-      <h2 id="choice-title" tabindex="-1">Где вам удобнее<br>получить расчёт?</h2>
-
-      <fieldset class="messengers" aria-labelledby="choice-title">
-        <label class="messenger">
-          <input type="radio" name="messenger" value="telegram" checked>
+      <h2 id="choice-title" tabindex="-1">Где вам удобнее получить расчёт?</h2>
+      <div class="messengers" role="group" aria-labelledby="choice-title">
+        <button class="messenger" type="button" data-messenger="telegram">
           <span class="messenger-icon telegram">
             <svg viewBox="0 0 32 32" aria-hidden="true"><path fill="currentColor" d="M26.55 7.16 23.4 25.32c-.19 1.15-.95 1.42-1.91.88l-5.06-3.74-2.44 2.35c-.27.27-.49.49-.99.49l.35-5.14 9.35-8.45c.4-.36-.09-.57-.62-.22l-11.56 7.28-4.98-1.55c-1.08-.33-1.1-1.07.22-1.59l19.49-7.5c.9-.33 1.69.22 1.3 1.03z"/></svg>
           </span>
           <span>Telegram</span>
-          <span class="selection" aria-hidden="true"></span>
-        </label>
-        <label class="messenger">
-          <input type="radio" name="messenger" value="whatsapp">
+          <svg class="messenger-arrow" aria-hidden="true"><use href="#arrow"/></svg>
+        </button>
+        <button class="messenger" type="button" data-messenger="whatsapp">
           <span class="messenger-icon whatsapp">
             <svg viewBox="0 0 32 32" aria-hidden="true"><path fill="currentColor" d="M16.03 4.12A11.83 11.83 0 0 0 5.8 21.87L4.1 28l6.27-1.65a11.84 11.84 0 1 0 5.66-22.23Zm0 21.68a9.8 9.8 0 0 1-4.98-1.36l-.36-.21-3.71.97.99-3.61-.23-.37a9.84 9.84 0 1 1 8.29 4.58Zm5.4-7.36c-.3-.15-1.75-.86-2.02-.96-.26-.1-.46-.14-.66.15-.2.3-.76.96-.93 1.15-.17.2-.34.22-.63.08-.3-.15-1.25-.46-2.38-1.46a8.86 8.86 0 0 1-1.64-2.04c-.17-.3-.02-.45.13-.6.13-.13.29-.34.44-.51.14-.17.19-.3.29-.49.1-.2.05-.37-.02-.51-.08-.15-.67-1.62-.92-2.21-.24-.58-.48-.5-.66-.51h-.56c-.2 0-.51.07-.78.36-.27.3-1.03 1.01-1.03 2.46 0 1.44 1.05 2.83 1.2 3.03.14.2 2.07 3.16 5.02 4.43.7.3 1.25.48 1.68.62.7.22 1.34.19 1.85.11.56-.08 1.74-.71 1.98-1.39.24-.69.24-1.28.17-1.4-.08-.13-.27-.2-.57-.35Z"/></svg>
           </span>
           <span>WhatsApp</span>
-          <span class="selection" aria-hidden="true"></span>
-        </label>
-      </fieldset>
-      <svg class="palm palm-choice" aria-hidden="true"><use href="#frond"/></svg>
-
-      <footer class="screen-actions">
-        <button class="primary" type="button" id="next">Далее <svg aria-hidden="true"><use href="#arrow"/></svg></button>
-        <button class="back" type="button" id="back-cover">← Назад</button>
-      </footer>
+          <svg class="messenger-arrow" aria-hidden="true"><use href="#arrow"/></svg>
+        </button>
+      </div>
     </section>
 
-    <section class="screen contact" id="step-3" aria-labelledby="contact-title" hidden>
+    <section class="screen contact" id="step-2" aria-labelledby="contact-title" hidden>
       <header class="step-header">
-        <div class="brand"><img src="/grushalogo.webp" width="42" height="42" alt=""> <span>GRUSHA</span></div>
-        <span class="step-count" aria-label="Шаг 3 из 3">3 / 3</span>
+        <div class="brand" role="img" aria-label="Grusha"><img src="/grushalogo.webp" width="46" height="46" alt=""><span aria-hidden="true">rusha</span></div>
+        <span class="step-count" aria-label="Шаг 2 из 2">2 / 2</span>
       </header>
-      <div class="progress progress-complete" aria-hidden="true"><i></i><i></i><i></i></div>
-      <h2 id="contact-title" tabindex="-1">Оставьте<br>номер телефона</h2>
-      <p class="intro">Менеджер GRUSHA свяжется с вами в выбранном мессенджере и рассчитает стоимость оплаты недвижимости.</p>
+      <div class="progress progress-complete" aria-hidden="true"><i></i><i></i></div>
+      <p class="channel-badge" id="channel-badge"></p>
+      <h2 id="contact-title" tabindex="-1">Оставьте контакт для расчёта</h2>
+      <p class="intro">Менеджер Grusha свяжется с вами в выбранном мессенджере в ближайшее время.</p>
 
       <form class="lead-form" id="lead-form" novalidate>
         <fieldset class="contact-fields" id="contact-fields">
@@ -166,7 +147,7 @@
         <footer class="screen-actions">
           <div class="submit-error" id="submit-error" hidden>
             <p role="status">Не удалось отправить заявку.</p>
-            <a href="https://t.me/Grushath_bot?start=ny_quiz" target="_blank" rel="noopener noreferrer">Написать в Telegram</a>
+            <a href="https://t.me/Grushath_bot?start=ny_cb3_quiz" target="_blank" rel="noopener noreferrer">Написать в Telegram</a>
           </div>
           <button class="primary" id="submit-lead" type="submit">Отправить заявку</button>
           <button class="back" type="button" id="back-choice">← Назад</button>
@@ -174,9 +155,9 @@
       </form>
     </section>
 
-    <section class="screen thanks" id="step-4" aria-labelledby="thanks-title" hidden>
+    <section class="screen thanks" id="step-3" aria-labelledby="thanks-title" hidden>
       <header>
-        <div class="brand"><img src="/grushalogo.webp" width="42" height="42" alt=""> <span>GRUSHA</span></div>
+        <div class="brand" role="img" aria-label="Grusha"><img src="/grushalogo.webp" width="46" height="46" alt=""><span aria-hidden="true">rusha</span></div>
       </header>
       <div class="success-mark" aria-hidden="true">
         <svg width="138" height="106" viewBox="0 0 138 106" fill="none">
@@ -187,7 +168,7 @@
       </div>
       <h2 id="thanks-title" tabindex="-1">Спасибо!</h2>
       <p class="accepted">Ваша заявка принята.</p>
-      <p class="thanks-note">Менеджер GRUSHA свяжется с вами в выбранном мессенджере в ближайшее время.</p>
+      <p class="thanks-note">Менеджер Grusha свяжется с вами в выбранном мессенджере в ближайшее время.</p>
 
       <div class="thanks-scene">
         <svg class="palm palm-thanks" aria-hidden="true"><use href="#frond"/></svg>
@@ -195,11 +176,11 @@
         <div class="thanks-mascot"><img src="./mascot.webp" width="360" height="720" alt=""></div>
       </div>
       <footer class="screen-actions">
-        <a class="secondary" href="https://t.me/Grushath_bot?start=ny_quiz" target="_blank" rel="noopener noreferrer">Написать в Telegram сейчас <svg aria-hidden="true"><use href="#arrow"/></svg></a>
+        <a class="secondary" id="thanks-link" href="https://t.me/Grushath_bot?start=ny_cb3_quiz" target="_blank" rel="noopener noreferrer"><span id="thanks-link-label">Написать в Telegram сейчас</span> <svg aria-hidden="true"><use href="#arrow"/></svg></a>
       </footer>
     </section>
 
-    <noscript><p class="noscript">Чтобы получить расчёт, <a href="https://t.me/Grushath_bot?start=ny_quiz">напишите нам в Telegram</a>.</p></noscript>
+    <noscript><p class="noscript">Чтобы получить расчёт, <a href="https://t.me/Grushath_bot?start=ny_cb3_quiz">напишите нам в Telegram</a>.</p></noscript>
   </main>
 </body>
 </html>
