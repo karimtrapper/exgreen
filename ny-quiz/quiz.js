@@ -129,6 +129,7 @@ document.querySelectorAll('button[data-messenger]').forEach(button => {
   button.addEventListener('click', () => {
     selectedButton = button;
     messenger = button.dataset.messenger;
+    consent.checked = true;
     channelBadge.textContent = 'Расчёт в ' + channels[messenger].name;
     channelBadge.dataset.channel = messenger;
     usernameField.hidden = messenger !== 'telegram';
