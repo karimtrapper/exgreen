@@ -279,7 +279,7 @@ h1:focus,h2:focus{outline:none}
       <h2 id="contact-title" tabindex="-1">Оставьте контакт для расчёта</h2>
       <p class="intro">Менеджер Grusha свяжется с вами в выбранном мессенджере в ближайшее время.</p>
 
-      <form class="lead-form" id="lead-form" novalidate>
+      <form class="lead-form" id="lead-form" autocomplete="on" novalidate>
         <fieldset class="contact-fields" id="contact-fields">
           <label class="field-label" for="phone">Номер телефона</label>
           <div class="phone-row">
@@ -292,7 +292,7 @@ h1:focus,h2:focus{outline:none}
               <span class="country-value" id="country-value" aria-hidden="true">🇷🇺 +7</span>
               <svg width="11" height="8" viewBox="0 0 11 8" aria-hidden="true"><path d="m1 2 4.5 4L10 2" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
             </div>
-            <input id="phone" name="phone" type="tel" inputmode="tel" autocomplete="tel-national" placeholder="999 123-45-67" maxlength="24" aria-describedby="phone-error" data-ym-disable-keys>
+            <input id="phone" name="phone" type="tel" autocomplete="tel" placeholder="999 123-45-67" maxlength="32" aria-describedby="phone-error" data-ym-disable-keys>
           </div>
           <p class="field-error" id="phone-error" hidden></p>
 
@@ -389,9 +389,9 @@ h1:focus,h2:focus{outline:none}
     const usernameError = document.getElementById('username-error');
     const consentError = document.getElementById('consent-error');
     const countryFormats = {
-      ru: { label: '🇷🇺 +7', prefix: '+7', placeholder: '999 123-45-67', autocomplete: 'tel-national' },
-      th: { label: '🇹🇭 +66', prefix: '+66', placeholder: '81 234 5678', autocomplete: 'tel-national' },
-      other: { label: '🌍 Другие страны', prefix: '', placeholder: '+44 7700 900123', autocomplete: 'tel' }
+      ru: { label: '🇷🇺 +7', prefix: '+7', placeholder: '999 123-45-67' },
+      th: { label: '🇹🇭 +66', prefix: '+66', placeholder: '81 234 5678' },
+      other: { label: '🌍 Другие страны', prefix: '', placeholder: '+44 7700 900123' }
     };
     const channels = {
       telegram: { name: 'Telegram', url: 'https://t.me/Grushath_bot?start=ny_cb3_quiz' },
@@ -446,7 +446,7 @@ h1:focus,h2:focus{outline:none}
       const format = countryFormats[country.value];
       countryValue.textContent = format.label;
       phone.placeholder = format.placeholder;
-      phone.autocomplete = format.autocomplete;
+      phone.autocomplete = 'tel';
       phoneRow.classList.toggle('other-country', country.value === 'other');
       clearError(phone, phoneError);
     }
@@ -566,6 +566,31 @@ h1:focus,h2:focus{outline:none}
     reachGoal('ny_quiz_step1');
     country.addEventListener('change', updateCountry);
     phone.addEventListener('input', () => {
+      const value = phone.value.trim();
+      const digits = value.replace(/\D/g, '');
+      const hasRussiaPrefix = /^\s*\+7/.test(value);
+      const hasThailandPrefix = /^\s*\+66/.test(value);
+      const startsWithRussia = hasRussiaPrefix && digits.length >= 11;
+      const domesticRussia = /^[78]/.test(digits) && digits.length === 11;
+      const startsWithThailand = hasThailandPrefix && digits.length >= 11;
+
+      if (startsWithRussia || domesticRussia) {
+        country.value = 'ru';
+        updateCountry();
+        phone.value = startsWithRussia
+          ? value.replace(/^\s*\+7[\s.-]*/, '')
+          : value.replace(/^\s*[78][\s.-]*/, '');
+      } else if (startsWithThailand) {
+        country.value = 'th';
+        updateCountry();
+        phone.value = value
+          .replace(/^\s*\+66[\s.-]*/, '')
+          .replace(/^\s*\(?0[\s).-]*/, '');
+      } else if (/^\s*\+/.test(value) && digits.length >= 4 && !hasRussiaPrefix && !hasThailandPrefix) {
+        country.value = 'other';
+        updateCountry();
+      }
+
       clearError(phone, phoneError);
       scheduleDraft();
     });
